@@ -965,3 +965,83 @@ blockquote cite {
   border-radius: var(--radius);
   background: var(--rust);
 }
+
+/* ---------- Editor's marks ---------- */
+.ed-mark { position: relative; white-space: nowrap; }
+.ed-mark-svg {
+  position: absolute;
+  pointer-events: none;
+  overflow: visible;
+  fill: none;
+  stroke: var(--terracotta);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ed-mark--underline .ed-mark-svg {
+  left: -3%;
+  width: 106%;
+  bottom: -0.32em;
+  height: 0.45em;
+  stroke-width: 3.5;
+}
+.ed-mark--circle .ed-mark-svg {
+  left: -10%;
+  width: 120%;
+  top: -0.45em;
+  height: calc(100% + 0.9em);
+  stroke-width: 2.5;
+}
+.hero .ed-mark-svg { stroke: var(--accent-on-dark); }
+.ed-mark-svg path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.9s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.ed-mark.is-drawn .ed-mark-svg path { stroke-dashoffset: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .ed-mark-svg path { transition: none; }
+}
+
+/* ---------- Scroll reveals ---------- */
+.reveal-ready .reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 0.7s ease var(--reveal-delay, 0ms),
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
+}
+.reveal-ready .reveal.is-in { opacity: 1; transform: none; }
+
+/* ---------- Numbered sections ---------- */
+main { counter-reset: section-num; }
+main > .section:not(.quotes) > .wrap .section-heading:first-of-type::before {
+  counter-increment: section-num;
+  content: "No. " counter(section-num, decimal-leading-zero);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  margin-bottom: 14px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-on-light);
+}
+main > .section:not(.quotes) > .wrap .section-heading:first-of-type::after {
+  content: none;
+}
+.section-alt .section-heading::before { color: var(--ink-on-alt) !important; }
+
+/* ---------- Paper grain ---------- */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  pointer-events: none;
+  opacity: 0.07;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.12 0 0 0 0 0.04 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}

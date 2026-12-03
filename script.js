@@ -55,10 +55,16 @@ if (heroHeadline && !prefersReducedMotion) {
       charIndex++;
       setTimeout(typeNextChar, 22);
     } else {
+      heroHeadline.normalize();
+      const mark = markPhrase(heroHeadline, 'Editorial leadership', 'underline');
+      if (mark) setTimeout(() => mark.classList.add('is-drawn'), 250);
       setTimeout(() => cursor.remove(), 1200);
     }
   }
   typeNextChar();
+} else if (heroHeadline) {
+  const mark = markPhrase(heroHeadline, 'Editorial leadership', 'underline');
+  if (mark) mark.classList.add('is-drawn');
 }
 
 const servicesStageWrap = document.querySelector('.services-stage-wrap');
@@ -237,3 +243,97 @@ form.addEventListener('submit', async (event) => {
     errorEl.textContent = 'Something went wrong — please email katieleesllc@gmail.com directly.';
   }
 });
+
+/* ---------- Editor's marks: hand-drawn pencil marks that sketch themselves ---------- */
+function markPhrase(root, phrase, kind) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    const i = node.nodeValue.indexOf(phrase);
+    if (i === -1) continue;
+    const target = node.splitText(i);
+    target.splitText(phrase.length);
+    const span = document.createElement('span');
+    span.className = `ed-mark ed-mark--${kind}`;
+    target.parentNode.insertBefore(span, target);
+    span.appendChild(target);
+    const paths = {
+      underline: { box: '0 0 200 24', d: 'M3 15 C 38 8, 82 18, 124 11 S 182 9, 197 14' },
+      circle: { box: '0 0 200 70', d: 'M118 6 C 60 2, 10 14, 8 36 C 6 58, 70 66, 120 63 C 170 60, 196 46, 192 28 C 188 10, 140 4, 92 9' },
+    };
+    const { box, d } = paths[kind];
+    span.insertAdjacentHTML(
+      'beforeend',
+      `<svg class="ed-mark-svg" viewBox="${box}" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="${d}" pathLength="1"/></svg>`
+    );
+    return span;
+  }
+  return null;
+}
+
+const markTargets = [
+  { selector: '#about .about-copy p:nth-of-type(2)', phrase: 'true Xennial', kind: 'circle' },
+  { selector: '#contact .section-heading', phrase: 'together', kind: 'underline' },
+];
+const pageMarks = markTargets
+  .map(({ selector, phrase, kind }) => {
+    const el = document.querySelector(selector);
+    return el ? markPhrase(el, phrase, kind) : null;
+  })
+  .filter(Boolean);
+
+if (prefersReducedMotion || !('IntersectionObserver' in window)) {
+  pageMarks.forEach((m) => m.classList.add('is-drawn'));
+} else {
+  const markObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          setTimeout(() => entry.target.classList.add('is-drawn'), 300);
+          markObserver.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 1, rootMargin: '0px 0px -15% 0px' }
+  );
+  pageMarks.forEach((m) => markObserver.observe(m));
+}
+
+/* ---------- Scroll reveals ---------- */
+if (!prefersReducedMotion && 'IntersectionObserver' in window) {
+  const revealSelectors = [
+    'main .section-heading',
+    'main .section-intro',
+    '.about-photo',
+    '.about-copy',
+    '.stat',
+    '.timeline .role',
+    'main .card:not(.services-stage-wrap .card)',
+    '.social-embed',
+    '.testimonial-carousel',
+    '.contact-form',
+    '.article-header',
+    '.article-body',
+  ];
+  const revealEls = [...document.querySelectorAll(revealSelectors.join(','))];
+  revealEls.forEach((el) => {
+    const siblings = [...el.parentElement.children].filter((c) => revealEls.includes(c));
+    const order = Math.min(siblings.indexOf(el), 5);
+    el.style.setProperty('--reveal-delay', `${order * 80}ms`);
+    el.classList.add('reveal');
+  });
+  document.documentElement.classList.add('reveal-ready');
+
+  const revealObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-in');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.12, rootMargin: '0px 0px -8% 0px' }
+  );
+  revealEls.forEach((el) => revealObserver.observe(el));
+}
