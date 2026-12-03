@@ -672,7 +672,7 @@ blockquote cite {
   margin-bottom: 8px;
 }
 .sub-intro { max-width: 60ch; margin-bottom: 24px; }
-.wellth-feature { margin-bottom: 20px; }
+.wellth-feature { margin-top: 20px; }
 .wellth-feature h3 { font-size: 1.35rem; }
 .wellth-feature h3 a { color: var(--ink); text-decoration-color: var(--accent-on-light); text-underline-offset: 4px; }
 .wellth-feature h3 a:hover { color: var(--accent-on-light); }
