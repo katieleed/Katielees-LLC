@@ -978,18 +978,19 @@ blockquote cite {
   stroke-linejoin: round;
 }
 .ed-mark--underline .ed-mark-svg {
-  left: -3%;
-  width: 106%;
-  bottom: -0.32em;
-  height: 0.45em;
-  stroke-width: 3.5;
+  left: -2%;
+  width: 104%;
+  bottom: -0.16em;
+  height: 0.3em;
+  stroke-width: 3;
 }
+.hero .ed-mark--underline .ed-mark-svg { bottom: -0.06em; height: 0.22em; }
 .ed-mark--circle .ed-mark-svg {
-  left: -10%;
-  width: 120%;
-  top: -0.45em;
-  height: calc(100% + 0.9em);
-  stroke-width: 2.5;
+  left: -7%;
+  width: 114%;
+  top: -0.6em;
+  height: calc(100% + 1.2em);
+  stroke-width: 2.2;
 }
 .hero .ed-mark-svg { stroke: var(--accent-on-dark); }
 .ed-mark-svg path {
