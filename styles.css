@@ -1027,8 +1027,8 @@ blockquote cite {
 }
 .hero .ed-mark--underline .ed-mark-svg { bottom: -0.06em; height: 0.22em; }
 .ed-mark--circle .ed-mark-svg {
-  left: -7%;
-  width: 114%;
+  left: -0.6em;
+  width: calc(100% + 1.2em);
   top: -0.6em;
   height: calc(100% + 1.2em);
   stroke-width: 2.2;
@@ -1188,4 +1188,22 @@ main > .section:not(.quotes) > .wrap .section-heading:first-of-type::before {
 .index-strip span { color: color-mix(in srgb, var(--ink) 45%, var(--bg)); }
 @media (max-width: 720px) {
   .index-strip-inner { justify-content: flex-start; font-size: 0.92rem; }
+}
+
+/* Service card spotlighted after a click from the services bar */
+#services .card { transition: box-shadow 0.5s ease; }
+#services .card.revealed.spotlight {
+  box-shadow: 0 0 0 3px var(--terracotta), 0 16px 34px -14px rgba(92, 28, 9, 0.5);
+}
+
+/* Long circled phrases: on narrow screens let the words wrap and swap the loop for a red underline */
+@media (max-width: 720px) {
+  .ed-mark--circle { white-space: normal; }
+  .ed-mark--circle .ed-mark-svg { display: none; }
+  .ed-mark--circle.is-drawn {
+    text-decoration: underline;
+    text-decoration-color: var(--terracotta);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
 }

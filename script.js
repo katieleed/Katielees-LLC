@@ -272,7 +272,7 @@ function markPhrase(root, phrase, kind) {
     span.appendChild(target);
     const paths = {
       underline: { box: '0 0 200 24', d: 'M3 15 C 38 8, 82 18, 124 11 S 182 9, 197 14' },
-      circle: { box: '0 0 200 70', d: 'M118 6 C 60 2, 10 14, 8 36 C 6 58, 70 66, 120 63 C 170 60, 196 46, 192 28 C 188 10, 140 4, 92 9' },
+      circle: { box: '0 0 200 70', d: 'M104 4 C 40 2, 2 6, 1.5 33 C 1 61, 46 66, 102 66 C 162 66, 199 61, 198.5 34 C 198 7, 154 3, 86 8' },
     };
     const { box, d } = paths[kind];
     span.insertAdjacentHTML(
@@ -285,7 +285,7 @@ function markPhrase(root, phrase, kind) {
 }
 
 const markTargets = [
-  { selector: '#about .about-copy p:nth-of-type(2)', phrase: 'true Xennial', kind: 'circle', pencil: true },
+  { selector: '#about .about-copy p:nth-of-type(1)', phrase: 'built content ecosystems for B2B and SaaS brands', kind: 'circle', pencil: true },
   { selector: '#contact .section-heading', phrase: 'together', kind: 'underline', pencil: true },
 ];
 const pageMarks = markTargets
@@ -351,7 +351,8 @@ if (prefersReducedMotion || !('IntersectionObserver' in window)) {
         if (entry.isIntersecting) {
           const mark = entry.target;
           setTimeout(() => {
-            if (mark.dataset.pencil) drawWithPencil(mark);
+            const svgShown = mark.querySelector('.ed-mark-svg').getClientRects().length > 0;
+            if (mark.dataset.pencil && svgShown) drawWithPencil(mark);
             else mark.classList.add('is-drawn');
           }, 300);
           markObserver.unobserve(mark);
@@ -461,4 +462,51 @@ document.querySelectorAll('.pen-type').forEach((heading) => {
     { threshold: 1, rootMargin: '0px 0px -12% 0px' }
   );
   io.observe(heading);
+});
+
+/* ---------- Services bar: glide through the typewriter, then spotlight the right card(s) ---------- */
+document.querySelectorAll('.index-strip a[data-svc]').forEach((link) => {
+  link.addEventListener('click', (event) => {
+    const cards = link.dataset.svc.split(' ').map((id) => document.getElementById(id)).filter(Boolean);
+    const wrap = document.querySelector('.services-stage-wrap');
+    if (!cards.length || !wrap) return;
+    event.preventDefault();
+    const stage = wrap.querySelector('.services-stage');
+    const pinned = stage && getComputedStyle(stage).position === 'sticky';
+    let targetY;
+    if (pinned) {
+      // Glide far enough into the pinned typewriter section that the target card has flown out
+      // and sits in view: top-row cards stop early, bottom-row cards stop at the end.
+      const all = [...wrap.querySelectorAll('.card')];
+      const maxIndex = Math.max(...cards.map((c) => all.indexOf(c)));
+      const perRow = 3;
+      const progress = maxIndex < perRow ? (perRow - 1) / (all.length - 1) + 0.02 : 1;
+      const wrapTop = wrap.getBoundingClientRect().top + window.scrollY;
+      const total = wrap.offsetHeight - window.innerHeight;
+      targetY = wrapTop + Math.min(progress, 1) * total - (progress >= 1 ? 4 : 0);
+    } else {
+      const r = cards[0].getBoundingClientRect();
+      targetY = window.scrollY + r.top - (window.innerHeight - r.height) / 2;
+    }
+    window.scrollTo({ top: Math.max(targetY, 0), behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+
+    let lastY = -1;
+    let still = 0;
+    const settle = setInterval(() => {
+      if (Math.abs(window.scrollY - lastY) < 1) still += 1;
+      else still = 0;
+      lastY = window.scrollY;
+      if (still >= 3) {
+        clearInterval(settle);
+        cards.forEach((card, i) => {
+          const toggle = card.querySelector('.service-toggle');
+          if (i === 0 && toggle && toggle.getAttribute('aria-expanded') !== 'true') toggle.click();
+          card.classList.add('spotlight');
+          setTimeout(() => card.classList.remove('spotlight'), 2600);
+        });
+        const first = cards[0].querySelector('.service-toggle') || cards[0];
+        first.focus({ preventScroll: true });
+      }
+    }, 80);
+  });
 });
