@@ -399,50 +399,22 @@ if (!prefersReducedMotion && 'IntersectionObserver' in window) {
   revealEls.forEach((el) => revealObserver.observe(el));
 }
 
-/* ---------- Handwritten words: the red pen writes them out ---------- */
-const PEN_WORDS = {
-  // Cursive "said..." drawn as pen strokes: the word, the dot over the i, then three dots.
-  said: {
-    box: '0 0 108 46',
-    strokes: [
-      'M3 37 C 7 32, 11 26, 14 20 C 9 23, 8 27, 13 30 C 18 33, 16 39, 9 38 C 16 39, 26 30, 36 25 C 29 21, 23 30, 26 36 C 29 41, 35 34, 37 26 C 36 32, 37 37, 42 37 C 45 36, 47 30, 49 24 C 48 30, 48 36, 52 37 C 56 36, 60 30, 65 26 C 57 21, 51 31, 55 36 C 58 40, 64 34, 66 26 C 67 18, 68 10, 69 4 C 68 14, 67 26, 68 34 C 69 38, 73 38, 76 36',
-      'M49.6 15.2 L 50.8 14.4',
-      'M83 36.2 L 83.6 36',
-      'M91 36.2 L 91.6 36',
-      'M99 36.2 L 99.6 36',
-    ],
-  },
-};
-
-function buildPenWord(host) {
-  const def = PEN_WORDS[host.dataset.penWord];
-  if (!def) return null;
-  host.insertAdjacentHTML(
-    'beforeend',
-    `<svg class="pen-word-svg" viewBox="${def.box}" aria-hidden="true" focusable="false">${def.strokes
-      .map((d) => `<path d="${d}" pathLength="1" style="stroke-dasharray:1;stroke-dashoffset:1"/>`)
-      .join('')}</svg>`
-  );
-  return host.querySelector('.pen-word-svg');
-}
-
-function writePenWord(host, svg) {
-  const paths = [...svg.querySelectorAll('path')];
-  const box = svg.viewBox.baseVal;
+/* ---------- Handwritten heading: the red pen writes it out ---------- */
+function writeLine(host) {
+  const paths = [...host.querySelectorAll('path')];
   const lengths = paths.map((p) => p.getTotalLength());
+  const total = lengths.reduce((a, b) => a + b, 0);
   const pen = document.createElement('span');
   pen.className = 'ed-pencil';
   pen.innerHTML = PEN_SVG;
   host.appendChild(pen);
-  const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+  const totalMs = 3600;
   let i = 0;
   function placePen(path, dist) {
-    const pt = path.getPointAtLength(dist);
-    const s = svg.getBoundingClientRect();
+    const raw = path.getPointAtLength(dist);
+    const pt = new DOMPoint(raw.x, raw.y).matrixTransform(path.getScreenCTM());
     const h = host.getBoundingClientRect();
-    const x = s.left - h.left + ((pt.x - box.x) / box.width) * s.width;
-    const y = s.top - h.top + ((pt.y - box.y) / box.height) * s.height;
-    pen.style.transform = `translate(${x}px, ${y - pen.offsetHeight}px)`;
+    pen.style.transform = `translate(${pt.x - h.left}px, ${pt.y - h.top - pen.offsetHeight}px)`;
   }
   function strokeNext() {
     if (i >= paths.length) {
@@ -452,19 +424,18 @@ function writePenWord(host, svg) {
     }
     const path = paths[i];
     const len = lengths[i];
-    const duration = len > 20 ? 1500 : 140;
+    const duration = Math.max(60, (len / total) * totalMs);
     let start = null;
     function frame(now) {
       if (start === null) start = now;
       const t = Math.min((now - start) / duration, 1);
-      const e = len > 20 ? ease(t) : t;
-      path.style.strokeDashoffset = String(1 - e);
-      placePen(path, e * len);
+      path.style.strokeDashoffset = String(1 - t);
+      placePen(path, t * len);
       if (t < 1) {
         requestAnimationFrame(frame);
       } else {
         i += 1;
-        setTimeout(strokeNext, i === 1 ? 120 : 90);
+        strokeNext();
       }
     }
     requestAnimationFrame(frame);
@@ -472,24 +443,19 @@ function writePenWord(host, svg) {
   strokeNext();
 }
 
-document.querySelectorAll('.pen-word').forEach((host) => {
-  const svg = buildPenWord(host);
-  if (!svg) return;
-  const showAll = () => svg.querySelectorAll('path').forEach((p) => (p.style.strokeDashoffset = '0'));
-  if (prefersReducedMotion || !('IntersectionObserver' in window)) {
-    showAll();
-    return;
-  }
+document.querySelectorAll('.pen-line').forEach((host) => {
+  if (prefersReducedMotion || !('IntersectionObserver' in window)) return;
+  host.classList.add('pen-ready');
   const io = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
           io.disconnect();
-          setTimeout(() => writePenWord(host, svg), 350);
+          setTimeout(() => writeLine(host), 300);
         }
       });
     },
-    { threshold: 1, rootMargin: '0px 0px -15% 0px' }
+    { threshold: 1, rootMargin: '0px 0px -12% 0px' }
   );
   io.observe(host);
 });
