@@ -75,7 +75,7 @@ if (servicesStageWrap && serviceCards.length) {
     serviceCards.forEach((card) => card.classList.add('revealed'));
   } else {
     const typewriterIcon = document.querySelector('.typewriter-icon');
-    function updateFlyOffsets() {
+    function updateFlyOffsets(cards = serviceCards) {
       if (!typewriterIcon) return;
       // The roller sits across the top of the icon (y=28 of its 100-unit viewBox).
       const iconRect = typewriterIcon.getBoundingClientRect();
@@ -84,7 +84,7 @@ if (servicesStageWrap && serviceCards.length) {
       const rollerX = iconRect.left + iconRect.width / 2;
       const rollerY = iconRect.top + padY + 29 * unit;
       const paperWidth = 58 * unit;
-      serviceCards.forEach((card) => {
+      cards.forEach((card) => {
         const cardRect = card.getBoundingClientRect();
         const cardX = cardRect.left + cardRect.width / 2;
         card.style.setProperty('--fly-x', `${rollerX - cardX}px`);
@@ -106,7 +106,9 @@ if (servicesStageWrap && serviceCards.length) {
       serviceCards.forEach((card, i) => {
         const show = i < revealCount;
         if (show && !card.classList.contains('revealed') && typewriterIcon) {
+          // Measure right before launch so late font loads or layout shifts can't knock the aim off.
           typewriterIcon.classList.remove('clack');
+          updateFlyOffsets([card]);
           void typewriterIcon.getBoundingClientRect();
           typewriterIcon.classList.add('clack');
         }
@@ -127,6 +129,7 @@ if (servicesStageWrap && serviceCards.length) {
     });
     updateFlyOffsets();
     updateServicesReveal();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => updateFlyOffsets());
   }
 }
 
