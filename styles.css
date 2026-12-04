@@ -339,12 +339,34 @@ a:hover { text-decoration-color: currentColor; }
 #services .card {
   background: var(--card-bg);
   opacity: 0;
-  transform: translate(var(--fly-x, 0), var(--fly-y, 0)) scale(0.35);
-  transition: opacity 0.5s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: 50% 100%;
 }
 #services .card.revealed {
   opacity: 1;
-  transform: translate(0, 0) scale(1);
+  animation: paper-out 1.25s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+/* A sheet feeds up out of the roller, gets yanked free, then sails into place */
+@keyframes paper-out {
+  0% {
+    opacity: 1;
+    transform: translate(var(--fly-x, 0), var(--fly-y, 0)) scale(var(--paper-s, 0.25), 0);
+  }
+  38% {
+    transform: translate(var(--fly-x, 0), var(--fly-y, 0)) scale(var(--paper-s, 0.25));
+  }
+  50% {
+    transform: translate(var(--fly-x, 0), calc(var(--fly-y, 0px) - 46px)) scale(calc(var(--paper-s, 0.25) * 1.15)) rotate(-7deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.typewriter-icon.clack { animation: clack 0.32s ease-out; }
+@keyframes clack {
+  0%, 100% { transform: translateY(0); }
+  25% { transform: translateY(3px) rotate(-1.5deg); }
+  55% { transform: translateY(-1px) rotate(1deg); }
 }
 
 .services-stage-wrap {
@@ -367,7 +389,8 @@ a:hover { text-decoration-color: currentColor; }
 @media (prefers-reduced-motion: reduce) {
   .services-stage-wrap { height: auto; }
   .services-stage { position: static; }
-  #services .card { opacity: 1; transform: none; }
+  #services .card { opacity: 1; transform: none; animation: none; }
+  .typewriter-icon.clack { animation: none; }
   .testimonial-slide { transition: none; }
 }
 
@@ -948,7 +971,7 @@ blockquote cite {
 
   .services-stage-wrap { height: auto; }
   .services-stage { position: static; }
-  #services .card { opacity: 1; transform: none; }
+  #services .card { opacity: 1; transform: none; animation: none; }
 
   .hero { padding: 64px 0 48px; }
   .section { padding: 56px 0; }
@@ -1046,3 +1069,21 @@ body::after {
   mix-blend-mode: multiply;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.12 0 0 0 0 0.04 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
+
+/* ---------- Pencil that draws a mark ---------- */
+.ed-pencil {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 46px;
+  height: 46px;
+  pointer-events: none;
+  z-index: 2;
+}
+.ed-pencil svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.6s ease, opacity 0.5s ease;
+}
+.ed-pencil.lift svg { transform: translate(14px, -18px) rotate(8deg); opacity: 0; }

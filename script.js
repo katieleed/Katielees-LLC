@@ -77,15 +77,19 @@ if (servicesStageWrap && serviceCards.length) {
     const typewriterIcon = document.querySelector('.typewriter-icon');
     function updateFlyOffsets() {
       if (!typewriterIcon) return;
+      // The roller sits across the top of the icon (y=28 of its 100-unit viewBox).
       const iconRect = typewriterIcon.getBoundingClientRect();
-      const iconX = iconRect.left + iconRect.width / 2;
-      const iconY = iconRect.top + iconRect.height / 2;
+      const unit = Math.min(iconRect.width, iconRect.height) / 100;
+      const padY = (iconRect.height - unit * 100) / 2;
+      const rollerX = iconRect.left + iconRect.width / 2;
+      const rollerY = iconRect.top + padY + 29 * unit;
+      const paperWidth = 58 * unit;
       serviceCards.forEach((card) => {
         const cardRect = card.getBoundingClientRect();
         const cardX = cardRect.left + cardRect.width / 2;
-        const cardY = cardRect.top + cardRect.height / 2;
-        card.style.setProperty('--fly-x', `${iconX - cardX}px`);
-        card.style.setProperty('--fly-y', `${iconY - cardY}px`);
+        card.style.setProperty('--fly-x', `${rollerX - cardX}px`);
+        card.style.setProperty('--fly-y', `${rollerY - cardRect.bottom}px`);
+        card.style.setProperty('--paper-s', (paperWidth / cardRect.width).toFixed(3));
       });
     }
 
@@ -100,7 +104,13 @@ if (servicesStageWrap && serviceCards.length) {
         ? 0
         : Math.min(serviceCards.length, 1 + Math.floor(progress * (serviceCards.length - 1)));
       serviceCards.forEach((card, i) => {
-        card.classList.toggle('revealed', i < revealCount);
+        const show = i < revealCount;
+        if (show && !card.classList.contains('revealed') && typewriterIcon) {
+          typewriterIcon.classList.remove('clack');
+          void typewriterIcon.getBoundingClientRect();
+          typewriterIcon.classList.add('clack');
+        }
+        card.classList.toggle('revealed', show);
       });
       ticking = false;
     }
@@ -273,14 +283,60 @@ function markPhrase(root, phrase, kind) {
 
 const markTargets = [
   { selector: '#about .about-copy p:nth-of-type(2)', phrase: 'true Xennial', kind: 'circle' },
-  { selector: '#contact .section-heading', phrase: 'together', kind: 'underline' },
+  { selector: '#contact .section-heading', phrase: 'together', kind: 'underline', pencil: true },
 ];
 const pageMarks = markTargets
-  .map(({ selector, phrase, kind }) => {
+  .map(({ selector, phrase, kind, pencil }) => {
     const el = document.querySelector(selector);
-    return el ? markPhrase(el, phrase, kind) : null;
+    const mark = el ? markPhrase(el, phrase, kind) : null;
+    if (mark && pencil) mark.dataset.pencil = 'true';
+    return mark;
   })
   .filter(Boolean);
+
+const PENCIL_SVG = `<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+  <polygon points="1,31 4.5,22.5 9.5,27.5" fill="#F3C9A0"/>
+  <polygon points="1,31 2.6,27 5,29.4" fill="#5C1C09"/>
+  <polygon points="4.5,22.5 21,6 26,11 9.5,27.5" fill="#E35336"/>
+  <polygon points="7,25 23.5,8.5 26,11 9.5,27.5" fill="#BE4225"/>
+  <polygon points="21,6 23,4 28,9 26,11" fill="#9988A1"/>
+  <polygon points="23,4 25.5,1.5 30.5,6.5 28,9" fill="#F7B8A8"/>
+</svg>`;
+
+function drawWithPencil(mark) {
+  const svg = mark.querySelector('.ed-mark-svg');
+  const path = svg.querySelector('path');
+  const box = svg.viewBox.baseVal;
+  const total = path.getTotalLength();
+  const pencil = document.createElement('span');
+  pencil.className = 'ed-pencil';
+  pencil.innerHTML = PENCIL_SVG;
+  mark.appendChild(pencil);
+  path.style.transition = 'none';
+  const duration = 1100;
+  const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+  let start = null;
+  function frame(now) {
+    if (start === null) start = now;
+    const t = Math.min((now - start) / duration, 1);
+    const e = ease(t);
+    path.style.strokeDashoffset = String(1 - e);
+    const pt = path.getPointAtLength(e * total);
+    const s = svg.getBoundingClientRect();
+    const m = mark.getBoundingClientRect();
+    const x = s.left - m.left + ((pt.x - box.x) / box.width) * s.width;
+    const y = s.top - m.top + ((pt.y - box.y) / box.height) * s.height;
+    pencil.style.transform = `translate(${x}px, ${y - pencil.offsetHeight}px)`;
+    if (t < 1) {
+      requestAnimationFrame(frame);
+    } else {
+      mark.classList.add('is-drawn');
+      setTimeout(() => pencil.classList.add('lift'), 150);
+      setTimeout(() => pencil.remove(), 900);
+    }
+  }
+  requestAnimationFrame(frame);
+}
 
 if (prefersReducedMotion || !('IntersectionObserver' in window)) {
   pageMarks.forEach((m) => m.classList.add('is-drawn'));
@@ -289,8 +345,12 @@ if (prefersReducedMotion || !('IntersectionObserver' in window)) {
     (entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
-          setTimeout(() => entry.target.classList.add('is-drawn'), 300);
-          markObserver.unobserve(entry.target);
+          const mark = entry.target;
+          setTimeout(() => {
+            if (mark.dataset.pencil) drawWithPencil(mark);
+            else mark.classList.add('is-drawn');
+          }, 300);
+          markObserver.unobserve(mark);
         }
       });
     },
