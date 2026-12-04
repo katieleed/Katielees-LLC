@@ -399,63 +399,63 @@ if (!prefersReducedMotion && 'IntersectionObserver' in window) {
   revealEls.forEach((el) => revealObserver.observe(el));
 }
 
-/* ---------- Handwritten heading: the red pen writes it out ---------- */
-function writeLine(host) {
-  const paths = [...host.querySelectorAll('path')];
-  const lengths = paths.map((p) => p.getTotalLength());
-  const total = lengths.reduce((a, b) => a + b, 0);
-  const pen = document.createElement('span');
-  pen.className = 'ed-pencil';
-  pen.innerHTML = PEN_SVG;
-  host.appendChild(pen);
-  const totalMs = 3600;
-  let i = 0;
-  function placePen(path, dist) {
-    const raw = path.getPointAtLength(dist);
-    const pt = new DOMPoint(raw.x, raw.y).matrixTransform(path.getScreenCTM());
-    const h = host.getBoundingClientRect();
-    pen.style.transform = `translate(${pt.x - h.left}px, ${pt.y - h.top - pen.offsetHeight}px)`;
-  }
-  function strokeNext() {
-    if (i >= paths.length) {
-      setTimeout(() => pen.classList.add('lift'), 150);
-      setTimeout(() => pen.remove(), 900);
-      return;
-    }
-    const path = paths[i];
-    const len = lengths[i];
-    const duration = Math.max(60, (len / total) * totalMs);
-    let start = null;
-    function frame(now) {
-      if (start === null) start = now;
-      const t = Math.min((now - start) / duration, 1);
-      path.style.strokeDashoffset = String(1 - t);
-      placePen(path, t * len);
-      if (t < 1) {
-        requestAnimationFrame(frame);
-      } else {
-        i += 1;
-        strokeNext();
-      }
-    }
-    requestAnimationFrame(frame);
-  }
-  strokeNext();
-}
-
-document.querySelectorAll('.pen-line').forEach((host) => {
+/* ---------- Heading written out letter by letter by the red pen ---------- */
+document.querySelectorAll('.pen-type').forEach((heading) => {
   if (prefersReducedMotion || !('IntersectionObserver' in window)) return;
-  host.classList.add('pen-ready');
+  const text = heading.textContent;
+  heading.setAttribute('aria-label', text);
+  heading.textContent = '';
+  const inner = document.createElement('span');
+  inner.setAttribute('aria-hidden', 'true');
+  const chars = [...text].map((ch) => {
+    const span = document.createElement('span');
+    span.className = 'pt-char';
+    span.textContent = ch;
+    inner.appendChild(span);
+    return span;
+  });
+  heading.appendChild(inner);
+
+  function write() {
+    const pen = document.createElement('span');
+    pen.className = 'ed-pencil';
+    pen.innerHTML = PEN_SVG;
+    heading.appendChild(pen);
+    let i = 0;
+    function placePen(span) {
+      const h = heading.getBoundingClientRect();
+      const r = span.getBoundingClientRect();
+      const x = r.right - h.left;
+      const y = r.bottom - h.top - r.height * 0.22;
+      pen.style.transform = `translate(${x}px, ${y - pen.offsetHeight}px)`;
+    }
+    function next() {
+      if (i >= chars.length) {
+        setTimeout(() => pen.classList.add('lift'), 200);
+        setTimeout(() => pen.remove(), 950);
+        return;
+      }
+      const span = chars[i];
+      span.classList.add('on');
+      placePen(span);
+      i += 1;
+      const ch = span.textContent;
+      const pause = ch === ' ' ? 90 : ch === '.' ? 160 : 55 + Math.random() * 35;
+      setTimeout(next, pause);
+    }
+    next();
+  }
+
   const io = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
           io.disconnect();
-          setTimeout(() => writeLine(host), 300);
+          setTimeout(write, 300);
         }
       });
     },
     { threshold: 1, rootMargin: '0px 0px -12% 0px' }
   );
-  io.observe(host);
+  io.observe(heading);
 });
