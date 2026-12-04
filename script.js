@@ -254,7 +254,7 @@ form.addEventListener('submit', async (event) => {
   }
 });
 
-/* ---------- Editor's marks: hand-drawn pencil marks that sketch themselves ---------- */
+/* ---------- Editor's marks: hand-drawn red-pen marks that sketch themselves ---------- */
 function markPhrase(root, phrase, kind) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let node;
@@ -282,7 +282,7 @@ function markPhrase(root, phrase, kind) {
 }
 
 const markTargets = [
-  { selector: '#about .about-copy p:nth-of-type(2)', phrase: 'true Xennial', kind: 'circle' },
+  { selector: '#about .about-copy p:nth-of-type(2)', phrase: 'true Xennial', kind: 'circle', pencil: true },
   { selector: '#contact .section-heading', phrase: 'together', kind: 'underline', pencil: true },
 ];
 const pageMarks = markTargets
@@ -294,13 +294,14 @@ const pageMarks = markTargets
   })
   .filter(Boolean);
 
-const PENCIL_SVG = `<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-  <polygon points="1,31 4.5,22.5 9.5,27.5" fill="#F3C9A0"/>
-  <polygon points="1,31 2.6,27 5,29.4" fill="#5C1C09"/>
-  <polygon points="4.5,22.5 21,6 26,11 9.5,27.5" fill="#E35336"/>
-  <polygon points="7,25 23.5,8.5 26,11 9.5,27.5" fill="#BE4225"/>
-  <polygon points="21,6 23,4 28,9 26,11" fill="#9988A1"/>
-  <polygon points="23,4 25.5,1.5 30.5,6.5 28,9" fill="#F7B8A8"/>
+const PEN_SVG = `<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+  <polygon points="1,31 3,25 7,29" fill="#D9D4CE"/>
+  <polygon points="1,31 1.9,28.6 3.4,30.1" fill="#E35336"/>
+  <polygon points="3,25 6,22 10,26 7,29" fill="#5C1C09"/>
+  <polygon points="6,22 23,5 27,9 10,26" fill="#E35336"/>
+  <polygon points="8.5,24.5 25,8 27,9 10,26" fill="#BE4225"/>
+  <polygon points="23,5 26,2 30,6 27,9" fill="#5C1C09"/>
+  <path d="M24.5 6.5 L13 18" stroke="#F3C9A0" stroke-width="1.3" stroke-linecap="round"/>
 </svg>`;
 
 function drawWithPencil(mark) {
@@ -310,7 +311,7 @@ function drawWithPencil(mark) {
   const total = path.getTotalLength();
   const pencil = document.createElement('span');
   pencil.className = 'ed-pencil';
-  pencil.innerHTML = PENCIL_SVG;
+  pencil.innerHTML = PEN_SVG;
   mark.appendChild(pencil);
   path.style.transition = 'none';
   const duration = 1100;
