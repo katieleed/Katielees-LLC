@@ -222,7 +222,7 @@ if (carousel) {
 
 const form = document.querySelector('.contact-form');
 
-form.addEventListener('submit', async (event) => {
+if (form) form.addEventListener('submit', async (event) => {
   event.preventDefault();
   const submitBtn = form.querySelector('button[type="submit"]');
   submitBtn.disabled = true;
