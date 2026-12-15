@@ -1222,6 +1222,11 @@ button, input, textarea, select { font-family: inherit; }
 .eyebrow, .card-kicker, .built-for-label, .service-toggle, .profile-list-label,
 main > .section:not(.quotes) > .wrap .section-heading:first-of-type::before { font-weight: 600; letter-spacing: 0.1em; }
 
+/* Section labels read "03 / Track record" */
+main > .section:not(.quotes) > .wrap .section-heading:first-of-type::before {
+  content: counter(section-num, decimal-leading-zero) "\00a0\00a0/\00a0\00a0" attr(data-label);
+}
+
 /* Headlines rise in word by word, line by line */
 .reveal-ready .section-heading.reveal.split { opacity: 1; transform: none; }
 .section-heading .hw {
