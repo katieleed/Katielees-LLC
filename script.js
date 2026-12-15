@@ -387,6 +387,42 @@ if (!prefersReducedMotion && 'IntersectionObserver' in window) {
     el.style.setProperty('--reveal-delay', `${order * 80}ms`);
     el.classList.add('reveal');
   });
+  // Headlines: split into words so they rise in line by line.
+  revealEls
+    .filter((el) => el.matches('.section-heading') && !el.classList.contains('pen-type'))
+    .forEach((h) => {
+      const units = [];
+      [...h.childNodes].forEach((node) => {
+        if (node.nodeType === Node.TEXT_NODE) {
+          const frag = document.createDocumentFragment();
+          node.textContent.split(/(\s+)/).forEach((part) => {
+            if (!part) return;
+            if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+            const w = document.createElement('span');
+            w.className = 'hw';
+            w.textContent = part;
+            frag.appendChild(w);
+            units.push(w);
+          });
+          node.replaceWith(frag);
+        } else if (node.nodeType === Node.ELEMENT_NODE) {
+          node.classList.add('hw');
+          units.push(node);
+        }
+      });
+      h.classList.add('split');
+      const setLines = () => {
+        let line = -1, lastTop = null, word = 0;
+        units.forEach((u) => {
+          const top = u.offsetTop;
+          if (lastTop === null || Math.abs(top - lastTop) > 4) { line += 1; word = 0; lastTop = top; }
+          u.style.setProperty('--line', line);
+          u.style.setProperty('--word', word++);
+        });
+      };
+      setLines();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(setLines);
+    });
   document.documentElement.classList.add('reveal-ready');
 
   const revealObserver = new IntersectionObserver(

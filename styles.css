@@ -1221,3 +1221,20 @@ button, input, textarea, select { font-family: inherit; }
 .brand { font-weight: 700; letter-spacing: 0.08em; }
 .eyebrow, .card-kicker, .built-for-label, .service-toggle, .profile-list-label,
 main > .section:not(.quotes) > .wrap .section-heading:first-of-type::before { font-weight: 600; letter-spacing: 0.1em; }
+
+/* Section labels read "03 / Track record" */
+main > .section:not(.quotes) > .wrap .section-heading:first-of-type::before {
+  content: counter(section-num, decimal-leading-zero) "\00a0\00a0/\00a0\00a0" attr(data-label);
+}
+
+/* Headlines rise in word by word, line by line */
+.reveal-ready .section-heading.reveal.split { opacity: 1; transform: none; }
+.section-heading .hw {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.6em);
+  transition:
+    opacity 0.55s ease calc(var(--line, 0) * 160ms + var(--word, 0) * 110ms),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--line, 0) * 160ms + var(--word, 0) * 110ms);
+}
+.section-heading.is-in .hw { opacity: 1; transform: none; }
